@@ -72,8 +72,26 @@ aby šel snadno zkontrolovat a případně vrátit.
 - Web teď na opakované stahování z cloudu odpovídá 403 (ochrana proti botům na Vercelu);
   běžné návštěvníky to neovlivňuje, ale další kontrola HTML z této session nemusí projít.
 
+## Čtvrtý krok (11. 12.) – změny na webu
+
+- Repozitář webu na GitLabu, větev `preprod/konverze-formulare`, MR !127 do `master` (nemerguji).
+- **Oprava auditu:** lepicí lišta „Ověřit termín“ už skáče na formulář na stejné stránce
+  (`/kontakt` je jen záloha pro stránky bez formuláře). Tvrzení „lepicí lišta vede na `/kontakt`“
+  bylo chybné – opraveno v 3.1, 4.2 a P2.5. Na `/kontakt` vedou jen tlačítka u balíčků na ceníku.
+- Předpoklady: cookie lištu schovávám jen na mobilu a jen během fokusu ve formuláři (souhlas se
+  nevynucuje ani neobchází, lišta se po opuštění formuláře vrátí). Události nesou `page` místo
+  `target` (cíl je jasný z názvu události). Názvy polí ve `form-error` jsou technické názvy z
+  Formiku, žádné hodnoty.
+- Ověření 2×: celá sada testů (1 311) a cílené testy; v prohlížeči lokálně 11 kontrol na iPhonu
+  13 i desktopu (Umami nahrazené zachytávačem, žádné ostré odeslání). Kontrolní mutace (vypnutí
+  `trackFormError`, přejmenování atributu) testy zachytily.
+- Po nasazení: cíle a trychtýře pro `phone-click`, `email-click` a `form-start` už v Umami jsou
+  (UMAMI-KONFIGURACE, kap. 5) – stačí poznámka s datem nasazení. `form-error` a
+  `form-submit-error` číst přes Události → vlastnosti `fields` / `reason`; P2.3 vyhodnotit po 4 týdnech.
+
 ## Co jsem nemohl ověřit
 
 - Náklady a nastavení kampaní (Google Ads, Meta) – nemám přístup.
 - GTM/konverze Google Ads a Microsoft Clarity – hosty jsou v této session blokované.
-- Lokální běh webu a preview – bez repozitáře webu. Postup a checklist jsou v TRACKING-SPEC.
+- Náhled (preview) na Vercelu – web je ve Vercel účtu, ke kterému tahle session nemá přístup.
+  Stránky z Contentfulu (`/`, `/fotograf-na-svatbu`, `/svatebni-fotograf`) lokálně nejdou bez klíče.

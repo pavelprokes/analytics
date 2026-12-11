@@ -38,6 +38,14 @@ doplnit doménu preview, jinak Umami lokální/preview návštěvy neodešle.
 | `form-submit-error` | chyba API / reCAPTCHA / sítě | `placement`, `reason` (`recaptcha`, `network`, `http-500`…) | `trackFormSubmitError(form, 'recaptcha')` |
 | `contact-form-submit` | úspěšné odeslání (už existuje, posílá server) | navíc `landing`, `source` | `getAttribution()` přidat do těla požadavku na `/api/email/send` |
 
+**Jak je to na webu skutečně (MR !127, `lib/umamiClient.ts`):** místo `target` nesou události
+`page` (cesta bez parametrů). `phone-click`/`email-click` = `{page, placement}`, `form-start` =
+`{page}`, `form-error` = `{page, fields}`, `form-submit-error` = `{page, reason}` s důvody
+`recaptcha-not-configured`, `recaptcha-not-loaded`, `recaptcha-loading`, `recaptcha-token`,
+`recaptcha-error`, `send-failed`. Hodnoty `placement` na webu: `sticky-bar`, `footer`,
+`contact-channels`, `form-error`, jinak `body`. `contact-form-submit` má nově `page`;
+`landing` a `source` zatím ne. Lepicí lišta už skáče na `#poptavka` na stejné stránce.
+
 `placement` = nejbližší atribut `data-placement` (např. `data-placement="lepici-lista"`,
 `"Ceník – balíček Celý den"`), jinak cesta stránky. Doporučené hodnoty:
 `lepici-lista`, `hlavicka`, `paticka`, `formular`, `cenik-<balicek>`.
