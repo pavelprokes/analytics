@@ -111,10 +111,35 @@ P3.2 (přehled cen na mobilu).
     CTA na ceníku, přehled cen, serverová událost.
   - Kontrolní mutace (vypnutí kontroly odhlášení, synchronizace balíčku a `preventDefault`
     u CTA) testy zachytily.
-  - Prohlížeč: 26 kontrol, 5 běhů. Jeden běh měl 25/26 a další čtyři prošly celé; selhání
-    se nezopakovalo, nejspíš krátké čekání na posun stránky ve skriptu.
+  - Prohlížeč: 26 kontrol, 6 běhů. Jeden běh měl 25/26 a dalších pět prošlo celých; selhání
+    se nezopakovalo.
   - Kontroly z prvního kola (11) dál procházejí.
 - Pre-commit hook odmítl jeden řádek testu (neexistující pravidlo ESLint) – opraveno.
+
+## Šestý krok (11. 12.) – opravy z code review (MR !127, PR #6)
+
+- **Atribuce:**
+  - `fbclid` bez UTM je `social`. Facebook a Instagram ho přidávají ke každému odkazu,
+    i k organickému; placená Meta jen s placeným `utm_medium`.
+  - Nový zdroj `sklik`: identifikátor kliku `sznaiid` (nápověda Sklik) nebo
+    `utm_source=seznam|sklik` s placeným médiem. Dřív by klik ze Skliku vypadal jako
+    organické hledání na Seznamu.
+- **Tlačítka u balíčků:**
+  - Ctrl/Cmd/Shift/Alt+klik nechávají prohlížeči (nová karta s `/kontakt`).
+  - Zrušená změna trasy při rychlém dvojkliku se tiše zahodí.
+  - Opakovaný klik na stejný balíček ho znovu vybere i po ruční změně výběru (událost
+    `inquiry-package`).
+- **Dokumentace:** checklist v TRACKING-SPEC už používá skutečné hodnoty `placement`
+  (`sticky-bar`, `footer`); opraven počet běhů v pátém kroku.
+- **Ověření:**
+  - Celá sada testů (1 379), TypeScript, lint, prettier, překlady.
+  - Po vrácení oprav spadlo 10 nových testů, takže každá oprava má test.
+  - Prohlížeč, 29 kontrol: 6 běhů, z toho 5 celých. Jeden běh měl 28/29 na kontrole
+    „druhé tlačítko přepne balíček a zachová jméno“. Přesně ten postup prošel samostatně
+    18× (10× včetně kliku v přehledu cen) a v logu serveru není žádný reload ani chyba.
+    Příčinu jsem nenašel; při kontrole náhledu stojí za to tohle zkusit ručně.
+  - Ctrl+klik jsem ověřil na desktopu (nová karta s `/kontakt?balicek=…`). V emulaci
+    iPhonu prohlížeč novou kartu neotevírá, což je u dotykového zařízení čekané.
 
 ## Co jsem nemohl ověřit
 
