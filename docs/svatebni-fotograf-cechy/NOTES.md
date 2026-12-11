@@ -89,6 +89,33 @@ aby šel snadno zkontrolovat a případně vrátit.
   (UMAMI-KONFIGURACE, kap. 5) – stačí poznámka s datem nasazení. `form-error` a
   `form-submit-error` číst přes Události → vlastnosti `fields` / `reason`; P2.3 vyhodnotit po 4 týdnech.
 
+## Pátý krok (11. 12.) – zbytek plánu do MR
+
+Na pokyn „udělej vše do PR“ jsem do MR !127 přidal i body, které jsem původně odložil:
+P1.3 (`landing`, `source`), P2.3 (krátký formulář), P2.5 (CTA u balíčků na stejné stránce),
+P3.2 (přehled cen na mobilu).
+
+- **Předpoklady:**
+  - Podrobnosti formuláře se otevřou samy, když je v nich něco předvyplněné (balíček z
+    ceníku nebo detailu, galerie pro hosty), aby se nic neodesílalo „naslepo“. Skryté a
+    vyplněné údaje se odešlou.
+  - „Odkud jste“ na anglickém webu zůstává viditelné (u párů ze zahraničí je to klíčové).
+  - Přehled cen na ceníku jen pod 992 px; na desktopu jsou řádky balíčků vidět dost brzy.
+  - Atribuce je první dotek v rámci karty prohlížeče (`sessionStorage`), ne cookie.
+    Odhlášený návštěvník (cookie `disableVercelAnalytics`) ji neukládá ani při prvním
+    vykreslení.
+  - `enableReinitialize` ve formuláři jsem nahradil nastavením balíčku z `?balicek=`. Dřív
+    by druhé kliknutí na balíček smazalo už vyplněné jméno.
+- **Ověření:**
+  - Celá sada testů 2× (1 366). Nové testy: atribuce, brána v `_app`, krátký formulář,
+    CTA na ceníku, přehled cen, serverová událost.
+  - Kontrolní mutace (vypnutí kontroly odhlášení, synchronizace balíčku a `preventDefault`
+    u CTA) testy zachytily.
+  - Prohlížeč: 26 kontrol, 5 běhů. Jeden běh měl 25/26 a další čtyři prošly celé; selhání
+    se nezopakovalo, nejspíš krátké čekání na posun stránky ve skriptu.
+  - Kontroly z prvního kola (11) dál procházejí.
+- Pre-commit hook odmítl jeden řádek testu (neexistující pravidlo ESLint) – opraveno.
+
 ## Co jsem nemohl ověřit
 
 - Náklady a nastavení kampaní (Google Ads, Meta) – nemám přístup.

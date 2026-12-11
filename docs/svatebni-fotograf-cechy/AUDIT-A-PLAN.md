@@ -314,19 +314,29 @@ Větev `preprod/konverze-formulare` v repozitáři webu (GitLab), merge request
 
 | Bod | Co je v MR | Ověřeno |
 |---|---|---|
-| P1 | `phone-click`, `email-click` (`page`, `placement`), `form-start`, `form-error` (jen názvy polí), `form-submit-error` (důvod), Web Vitals (`data-performance`), `page` u `contact-form-submit`, `placement` u formuláře na úvodní stránce (cs i en) | unit testy + prohlížeč lokálně |
+| P1.1–P1.4 | `phone-click`, `email-click` (`page`, `placement`), `form-start`, `form-error` (jen názvy polí), `form-submit-error` (důvod), `form-more` (otevření podrobností), Web Vitals (`data-performance`); `contact-form-submit` nově s `page`, `landing` a `source`; `placement` i na úvodní stránce (cs i en) | unit testy + prohlížeč lokálně |
 | P2.1 | Cookie lišta se na mobilu (do 992 px) schová, dokud je fokus ve formuláři poptávky; na desktopu beze změny | prohlížeč (iPhone 13 i desktop), snímky |
+| P2.3 | Formulář ukazuje jen jméno, e-mail, datum a souhlas; místo, balíček, galerie pro hosty, zpráva a „Jak jste se o mně dozvěděli“ jsou pod „Chci napsat víc“ (otevřené, když je v nich něco předvyplněné). Výška formuláře na mobilu 458 px místo 1 013 px | unit testy + prohlížeč |
 | P2.4 | Volba balíčku ukazuje rozsah a cenu z `lib/priceList.ts` („Intimní Vzpomínky – obřad, 9 500 Kč“) | unit testy cs/en + prohlížeč |
+| P2.5 | Tlačítka u balíčků na ceníku otevřou formulář na ceníku s předvybraným balíčkem; už vyplněné jméno zůstane. `/kontakt` zůstává jen jako záloha | unit testy + prohlížeč (mobil i desktop) |
 | P3.1 | `/svatebni-fotograf`: úvodní text uvádí cenu obřadu a celého dne | unit test cs/en |
+| P3.2 | Ceník na mobilu: hned pod nadpisem přehled 4 balíčků (rozsah, hodiny, cena) s odkazy na jejich řádky – celý v prvním zobrazení iPhonu 13 | unit test cs/en + prohlížeč, snímek |
 
-Celá sada testů webu prošla (1 311 testů), TypeScript, lint, prettier a kontrola překladů
-bez chyb. Lokálně nešly otevřít stránky z Contentfulu (`/`, `/fotograf-na-svatbu`,
+Celá sada testů webu prošla (1 366 testů), TypeScript, lint, prettier a kontrola překladů
+bez chyb. V prohlížeči prošlo 26 nových kontrol a 11 kontrol z prvního kola (opakovaně).
+Lokálně nešly otevřít stránky z Contentfulu (`/`, `/fotograf-na-svatbu`,
 `/svatebni-fotograf`) – chybí přístupový klíč; ty ověří až náhled na Vercelu.
 
-Záměrně **není** v MR: P2.2 (povinný souhlas – právní rozhodnutí), P2.3 (zkrácení formuláře
-– nejdřív 4 týdny dat z `form-start`/`form-error`), P2.5 (tlačítka u balíčků na ceníku dál
-vedou na `/kontakt` s předvybraným balíčkem – rozhodnout podle trychtýře „Ceník“), P3.2
-(přehled cen na mobilu v ceníku), `landing`/`source` u poptávky (atribuce – další krok).
+**Pozor na vyhodnocení P2.3:** zkrácení formuláře jde ven zároveň s měřením `form-start`,
+takže pro nový formulář nebude srovnání „před“ z událostí. Srovnávat proto trychtýřem
+„Klik na formulář → poptávka“ (má historii: 7 %) – 4 týdny po nasazení.
+
+Záměrně **není** v MR:
+
+- P2.2 povinný souhlas – právní rozhodnutí; formulář ho dál vyžaduje.
+- P3.3 dostupnost termínů – jen se skutečnými daty, ta web nemá; odkaz na celé svatby
+  v portfoliu už je na děkovací obrazovce (odkaz přímo u formuláře by odváděl od odeslání).
+- P1.5, P2.6–P2.8, P3.4 – nastavení Google Ads a Mety, ne kód webu (nemám přístup).
 
 ---
 

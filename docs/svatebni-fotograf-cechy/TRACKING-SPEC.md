@@ -43,8 +43,12 @@ doplnit doménu preview, jinak Umami lokální/preview návštěvy neodešle.
 `{page}`, `form-error` = `{page, fields}`, `form-submit-error` = `{page, reason}` s důvody
 `recaptcha-not-configured`, `recaptcha-not-loaded`, `recaptcha-loading`, `recaptcha-token`,
 `recaptcha-error`, `send-failed`. Hodnoty `placement` na webu: `sticky-bar`, `footer`,
-`contact-channels`, `form-error`, jinak `body`. `contact-form-submit` má nově `page`;
-`landing` a `source` zatím ne. Lepicí lišta už skáče na `#poptavka` na stejné stránce.
+`contact-channels`, `form-error`, jinak `body`. `form-more` = `{page}` při otevření
+„Chci napsat víc“. `contact-form-submit` má nově `page`, `landing` a `source` (první stránka
+a zdroj relace z `lib/attribution.ts`, uložené v `sessionStorage` jen za bránou sledování;
+server přijme jen cestu a krátký kód, jinak `null`). `source` navíc umí `internal` (stránka
+webu otevřená v nové kartě). Lepicí lišta i tlačítka u balíčků na ceníku skáčou na
+`#poptavka` na stejné stránce.
 
 `placement` = nejbližší atribut `data-placement` (např. `data-placement="lepici-lista"`,
 `"Ceník – balíček Celý den"`), jinak cesta stránky. Doporučené hodnoty:
