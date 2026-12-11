@@ -1,6 +1,7 @@
 # Audit a plán změn – svatebni-fotograf-cechy.cz
 
-Stav k 10. 12. 2026. Data z Umami (analytics.pavelprokes.cz) za období 6. 10. – 10. 12. 2026,
+Stav k 10. 12. 2026. Data z Umami (analytics.pavelprokes.cz) za období 6. 10. – 10. 12. 2026
+(bez mých vlastních testovacích návštěv z 10. 12. po 22:00 UTC – viz NOTES),
 kontrola živého webu (HTML 27 typových stránek, mobilní snímky v emulaci iPhone 13).
 
 > **Proč jen plán:** repozitář webu není v dosahu této session (GitHub App k němu nemá přístup),
@@ -51,7 +52,7 @@ kontrola živého webu (HTML 27 typových stránek, mobilní snímky v emulaci i
 
 | Ověření | Metoda | Výsledek |
 |---|---|---|
-| 1 | HTML živého webu | Stejný formulář (`#poptavka`, 10 polí) je na `/`, `/cenik`, `/fotograf-na-svatbu`, `/svatebni-fotograf`, `/kontakt`, detailu portfolia a dalších. |
+| 1 | HTML živého webu | Stejný formulář (`#poptavka`, 9 viditelných prvků + skrytá past na spam) je na `/`, `/cenik`, `/fotograf-na-svatbu`, `/svatebni-fotograf`, `/kontakt`, detailu portfolia a dalších. |
 | 2 | Rozbor všech 6 návštěv s poptávkou + vlastnost `placement` | Poptávky přišly z: Ceník, Fotograf na svatbu, Kontakt, Portfolio, Portfolio – Aneta a Petr, `/en` (placement chybí). |
 
 **Co z toho plyne:** trychtýře musí končit událostí odeslání, ne návštěvou `/kontakt`
@@ -73,8 +74,8 @@ viz 3.1.
 - Tlačítka u balíčků vedou na **jinou stránku** (`/kontakt?balicek=…#poptavka`). Cesta
   „ceník → kontakt#poptavka → zpět na ceník“ bez odeslání se objevila u 4 lidí:
   odchodem na jinou stránku se ztrácí kontext.
-- Na mobilu je první cena až na 1,3. obrazovce. Přehled všech čtyř cen v prvním
-  zobrazení chybí.
+- Na mobilu není v prvním zobrazení žádná cena – první („9 500 Kč“) začíná až 1,3 výšky
+  obrazovky od začátku stránky. Přehled všech čtyř cen v prvním zobrazení chybí.
 
 ### 2.3 „Na reklamních stránkách odpadá 70–80 % lidí ještě před ceníkem“ – ❌ OPRAVENO
 
@@ -111,17 +112,18 @@ Pravděpodobné brzdy, které jsem na mobilu (79 % návštěv z reklam) ověřil
 
 1. **Cookie lišta překrývá formulář.** Dokud ji návštěvník neodklikne, zakrývá na mobilu
    cca pětinu obrazovky – při vyplňování formuláře přímo pole „Zájem o balíček“ a „Zpráva“.
-   Spolu s lepicí lištou „774 955 650 / Ověřit termín“ zbývá na formulář polovina displeje.
+   Spolu s hlavičkou a lepicí lištou „774 955 650 / Ověřit termín“ zbývá na formulář jen asi 60 % displeje.
 2. **Povinný souhlas se zpracováním osobních údajů.** Bez zaškrtnutí formulář neodejde
    (ověřeno odesláním prázdného formuláře, nic se neodeslalo). Pro odpověď na poptávku
    obvykle souhlas není potřeba – stačí informace (právní titul „jednání o smlouvě“).
    *Doporučuji ověřit s právníkem / GDPR dokumentací webu.*
-3. **10 prvků formuláře.** Povinná jsou jen 2 pole + souhlas, ale vizuálně je formulář dlouhý
-   (8 polí, dva rozbalovací seznamy, velké textové pole).
+3. **9 viditelných prvků formuláře.** Povinná jsou jen 2 pole + souhlas, ale vizuálně je formulář
+   dlouhý: 7 polí (z toho 2 rozbalovací seznamy a velké textové pole) a 2 zaškrtávací políčka
+   (galerie pro hosty, souhlas). Desátý prvek je skrytá past na spamboty.
 4. **Názvy balíčků v rozbalovacím seznamu** („Intimní Vzpomínky“, „Vizuální Dědictví“) bez
    ceny a rozsahu – návštěvník z reklamy neví, který je který.
-5. **Formulář je daleko:** na mobilu na 10. obrazovce z 13 (`/fotograf-na-svatbu`), na 14.
-   z 18 (`/cenik`). Tlačítka v úvodu na něj vedou, ale lepicí lišta vede na `/kontakt`
+5. **Formulář je daleko:** na mobilu začíná po 10,4 obrazovky scrollování ze 13,4
+   (`/fotograf-na-svatbu`) a po 14,6 z 18,5 (`/cenik`). Tlačítka v úvodu na něj vedou, ale lepicí lišta vede na `/kontakt`
    (jiná stránka).
 6. **reCAPTCHA v3:** 1 zablokované odeslání (`contact-form-blocked`, US, 8. 12.) – v pořádku,
    ale stojí za hlídání (nový cíl „Zablokovaný formulář“).
@@ -147,7 +149,7 @@ viz P2.
 
 ### 3.3 Google Ads: čtvrtina návštěv z Moravskoslezského kraje
 
-Návštěvníci z Google Ads (340, filtr `gclid`) podle kraje: Praha 120, **Moravskoslezský kraj 85**,
+Čeští návštěvníci z Google Ads (340 z celkových 366, filtr `gclid`) podle kraje: Praha 120, **Moravskoslezský kraj 85**,
 Středočeský 24, ostatní kraje po 7–18. Všechny 3 české poptávky z reklam přišly z Prahy a Středočeského kraje.
 *Pozor:* mobilní IP adresy českých operátorů se někdy geolokalizují do Ostravy nebo Prahy,
 takže číslo může být nadsazené. Rozhodnout podle přehledu **Místa → Poloha uživatele**
@@ -155,8 +157,10 @@ přímo v Google Ads.
 
 ### 3.4 Prosinec: pokles = vypnuté reklamy
 
-Návštěvy s `gclid` končí 29. 11. (poslední dny 1–3 návštěvy). Návštěvnost celého webu klesla
-ze 30–40 návštěv denně na 10–27. Pokles časově přesně odpovídá. Doplněno jako poznámky
+Návštěvy s `gclid` prakticky končí 29. 11.: v týdnu před tím 7–19 návštěv denně, od 30. 11. do 10. 12.
+už jen 7 zobrazení celkem (0–2 denně; jedna z těch návštěv je stejný člověk, který 6. a 10. 12.
+znovu otevřel starou kartu s reklamním odkazem). Návštěvnost celého webu klesla
+z obvyklých 25–40 návštěv denně (24.–28. 11.) na 10–27 (od 30. 11.). Pokles časově přesně odpovídá. Doplněno jako poznámky
 na časové ose v Umami („odvozeno z dat – ověřit“).
 
 ### 3.5 Co lidé poptávají
@@ -233,9 +237,10 @@ Balíček ve 4 z 6 poptávek: Obřad (9 500 Kč) 2×, Obřad a hostina 1×, Cel�
 20 000 Kč, hledá v Googlu na mobilu „fotograf na svatbu cena“.*
 
 1. Klikne na reklamu → `/fotograf-na-svatbu`. **Hned vidí cenu (9 500 / 24 000 Kč) a 5,0 ★** – dobré.
-2. Přes polovinu obrazovky má cookie lištu. Klikne „Zamítnout vše“.
+2. Spodní třetinu obrazovky zabírá cookie lišta a pod ní lepicí lišta s telefonem. Klikne
+   „Zamítnout vše“.
 3. Scrolluje, prohlíží fotky a recenze. Chce vědět, **jestli má Pavel 12. 9. 2027 volno.**
-4. Klikne „Zjistit, jestli mám volný termín“ → skočí na formulář. Vidí 8 polí a
+4. Klikne „Zjistit, jestli mám volný termín“ → skočí na formulář. Vidí 7 polí, 2 zaškrtávací políčka a
    rozbalovací seznam „Intimní Vzpomínky / Svatební Oslava / Váš Kompletní Svatební Příběh /
    Vizuální Dědictví“ – **neví, co který znamená**, vrací se nahoru do ceníku.
 5. Vyplní jméno, e-mail, datum, klikne „Ověřit dostupnost“ → chyba „zaškrtněte souhlas“.
@@ -269,7 +274,7 @@ Přesná specifikace a hotový kód: [TRACKING-SPEC.md](TRACKING-SPEC.md),
 |---|---|---|---|
 | P2.1 | Cookie lišta na mobilu menší, nikdy přes formulář | překrývá formulář (snímek), 79 % reklamních návštěv je z mobilu | Klik na formulář → poptávka: ze 7 % na ≥ 15 % |
 | P2.2 | Povinný souhlas nahradit informací (po ověření s právníkem) | blokuje odeslání (ověřeno) | `form-error` s polem `consent` → 0 |
-| P2.3 | Formulář zkrátit na 3 viditelná pole + „Chci napsat víc“ | 10 prvků, 90 % opuštění | `form-start` → poptávka |
+| P2.3 | Formulář zkrátit na 3 viditelná pole + „Chci napsat víc“ | 9 viditelných prvků, 93 % opuštění | `form-start` → poptávka |
 | P2.4 | Balíčky ve formuláři s cenou a srozumitelným názvem | klientka neví, co je co | podíl poptávek s vyplněným balíčkem |
 | P2.5 | Lepicí lišta a tlačítka u balíčků na ceníku → formulář na stejné stránce | 4× ceník → kontakt → zpět bez odeslání | trychtýř „Ceník → klik na formulář → poptávka“ |
 | P2.6 | Google Ads: vstup jen přes `/fotograf-na-svatbu` (a cenové dotazy na `/kolik-stoji-svatebni-fotograf`), pozastavit `/svatebni-fotograf*` jako vstupní stránky | 2 vs. 0 poptávek | kohorta Google Ads: poptávky / návštěvníci ≥ 1,5 % |

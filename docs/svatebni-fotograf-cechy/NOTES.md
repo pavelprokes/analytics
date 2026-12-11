@@ -46,7 +46,31 @@ aby šel snadno zkontrolovat a případně vrátit.
 |---|---|---|
 | 1 | Všechna čísla v AUDIT-A-PLAN kap. 2–3 přes filtry a trychtýře | viz dokument |
 | 2 | Stejná čísla přes nové segmenty/kohorty, rozbor 6 návštěv s poptávkou, `placement` | shoda; nalezena chyba segmentů (R5) a opravena |
+| 3 (11. 12.) | Znovu proti živým datům (pevně do 10. 12. 23:59 UTC) a živému webu: trychtýř formuláře, cíle v Česku, 6 poptávek, balíčky, Meta, `gclid` podle krajů a dnů, mapování balíčků na ceny na `/cenik`, snímky úvodu reklamních stránek | čísla platí; upřesněné formulace viz níže |
 | Testy | `umami-events.test.mjs` (10), `umami-events.e2e.cjs` (10, Chromium), `verify-umami.test.mjs` (3), `verify-umami.mjs` (živá instance) | vše prošlo, E2E a unit 2× za sebou; unit test odhalil chybu klasifikace `email.seznam.cz` (opraveno) |
+
+## Třetí průchod (11. 12.) – co se upřesnilo
+
+- **Moje vlastní testovací návštěvy jsou v ostrých datech.** Snímky a kontrola webu z prohlížeče
+  v cloudu 10. 12. mezi 22:00 a 23:00 UTC zapsaly do Umami 6 návštěv / 11 zobrazení z USA
+  (iOS, včetně jednoho kliku na `/fotograf-na-svatbu#poptavka`). Proto teď celkový trychtýř
+  ukazuje 73 → 5 místo 72 → 5 a „boti“ 481 místo 476. Česká čísla (segment Česko) to neovlivňuje.
+  Celková čísla v auditu jsou proto spočítaná bez nich (do 21:00 UTC), česká čísla se nemění. Mazat je nebudu – Umami umí smazat jen
+  všechna data webu najednou. Příští testy jen proti testovacímu website-id (TRACKING-SPEC).
+- **Formulář:** 10 prvků = 9 viditelných + skrytá past na spam; viditelně 7 polí a 2 zaškrtávací
+  políčka (dřív nepřesně „10 polí“ / „8 polí“).
+- **Pozice:** formulář začíná po 10,4 obrazovky ze 13,4 a po 14,6 z 18,5 (dřív zaokrouhleno
+  na „10. obrazovku z 13“ / „14. z 18“); první cena na ceníku po 1,3 výšky obrazovky.
+- **Překrytí na mobilu:** cookie lišta ≈ 20 % výšky, s hlavičkou a lepicí lištou ≈ 40 %
+  (dřív „polovina displeje“; u Terezy dřív nepřesně „přes polovinu obrazovky“).
+- **Google Ads:** 340 je počet *českých* návštěvníků s `gclid` (celkem 366). Po 29. 11. ještě
+  0–1 zobrazení s `gclid` denně – část je návrat do staré karty, ne nová reklama.
+- **Mapování balíčků potvrzeno na živém ceníku:** `intimni` = 9 500 Kč (obřad), `oslava` =
+  18 000 Kč (obřad a hostina), `kompletni-pribeh` = 24 000 Kč (celý den), `dedictvi` =
+  35 000 Kč (prémiové pokrytí).
+- **Nová poptávka od 10. 12. nepřišla** (poslední `contact-form-submit` 18. 11.).
+- Web teď na opakované stahování z cloudu odpovídá 403 (ochrana proti botům na Vercelu);
+  běžné návštěvníky to neovlivňuje, ale další kontrola HTML z této session nemusí projít.
 
 ## Co jsem nemohl ověřit
 
