@@ -123,8 +123,9 @@ Pravděpodobné brzdy, které jsem na mobilu (79 % návštěv z reklam) ověřil
 4. **Názvy balíčků v rozbalovacím seznamu** („Intimní Vzpomínky“, „Vizuální Dědictví“) bez
    ceny a rozsahu – návštěvník z reklamy neví, který je který.
 5. **Formulář je daleko:** na mobilu začíná po 10,4 obrazovky scrollování ze 13,4
-   (`/fotograf-na-svatbu`) a po 14,6 z 18,5 (`/cenik`). Tlačítka v úvodu na něj vedou, ale lepicí lišta vede na `/kontakt`
-   (jiná stránka).
+   (`/fotograf-na-svatbu`) a po 14,6 z 18,5 (`/cenik`). Tlačítka v úvodu i „Ověřit termín“ v lepicí liště na něj skočí na stejné stránce
+   (lišta má v odkazu `/kontakt`, ale skript ji přesměruje na `#poptavka`, pokud na stránce
+   formulář je). Na `/kontakt` vedou tlačítka u balíčků na ceníku.
 6. **reCAPTCHA v3:** 1 zablokované odeslání (`contact-form-blocked`, US, 8. 12.) – v pořádku,
    ale stojí za hlídání (nový cíl „Zablokovaný formulář“).
 
@@ -214,8 +215,8 @@ Balíček ve 4 z 6 poptávek: Obřad (9 500 Kč) 2×, Obřad a hostina 1×, Cel�
 - **Ceník:** v prvním zobrazení kompaktní přehled 4 balíčků (název, hodiny, cena, jedno
   tlačítko). Tlačítko u balíčku má otevřít formulář **na stejné stránce** s předvybraným
   balíčkem, ne odvést na `/kontakt`.
-- **Lepicí lišta:** „Ověřit termín“ má skočit na formulář na aktuální stránce (`#poptavka`),
-  ne na `/kontakt`.
+- **Lepicí lišta:** „Ověřit termín“ už skáče na formulář na aktuální stránce (`#poptavka`)
+  a do pole Jméno – tady se nic nemění (ověřeno v kódu i v prohlížeči, oprava původního tvrzení).
 - **Po odeslání** jasná děkovací obrazovka s dalším krokem („Ozvu se do 24 hodin. Mezitím:
   prohlédněte si celou svatbu →“) – a jen jedna událost odeslání.
 
@@ -276,7 +277,7 @@ Přesná specifikace a hotový kód: [TRACKING-SPEC.md](TRACKING-SPEC.md),
 | P2.2 | Povinný souhlas nahradit informací (po ověření s právníkem) | blokuje odeslání (ověřeno) | `form-error` s polem `consent` → 0 |
 | P2.3 | Formulář zkrátit na 3 viditelná pole + „Chci napsat víc“ | 9 viditelných prvků, 93 % opuštění | `form-start` → poptávka |
 | P2.4 | Balíčky ve formuláři s cenou a srozumitelným názvem | klientka neví, co je co | podíl poptávek s vyplněným balíčkem |
-| P2.5 | Lepicí lišta a tlačítka u balíčků na ceníku → formulář na stejné stránce | 4× ceník → kontakt → zpět bez odeslání | trychtýř „Ceník → klik na formulář → poptávka“ |
+| P2.5 | Tlačítka u balíčků na ceníku → formulář na stejné stránce (lepicí lišta to už dělá) | 4× ceník → kontakt → zpět bez odeslání | trychtýř „Ceník → klik na formulář → poptávka“ |
 | P2.6 | Google Ads: vstup jen přes `/fotograf-na-svatbu` (a cenové dotazy na `/kolik-stoji-svatebni-fotograf`), pozastavit `/svatebni-fotograf*` jako vstupní stránky | 2 vs. 0 poptávek | kohorta Google Ads: poptávky / návštěvníci ≥ 1,5 % |
 | P2.7 | Google Ads zapnout pro prosinec–únor (sníženě, ne vypnout) | pokles od 29. 11.; hlavní období poptávek | poptávky za měsíc |
 | P2.8 | Ověřit polohu uživatelů v Google Ads, omezit Moravu | 85 z 340 návštěv, 0 poptávek | podíl kraje CZ-80 v kohortě Google Ads |
@@ -305,11 +306,43 @@ Doporučený postup pro repozitář webu (Next.js na Vercelu):
 5. Formulář na preview odesílat **jen s testovacím e-mailem** a s textem „TEST – neodpovídat“.
 6. Teprve potom merge do `main`. Datum nasazení zapsat do Umami jako poznámku.
 
+### Stav 11. 12. 2026: hotovo v merge requestu webu
+
+Větev `preprod/konverze-formulare` v repozitáři webu (GitLab), merge request
+[!127](https://gitlab.com/pavel12/svatebni-fotograf-cechy-2.0/-/merge_requests/127) do `master`
+– čeká na tvé schválení, sám nic nemerguji.
+
+| Bod | Co je v MR | Ověřeno |
+|---|---|---|
+| P1.1–P1.4 | `phone-click`, `email-click` (`page`, `placement`), `form-start`, `form-error` (jen názvy polí), `form-submit-error` (důvod), `form-more` (otevření podrobností), Web Vitals (`data-performance`); `contact-form-submit` nově s `page`, `landing` a `source`; `placement` i na úvodní stránce (cs i en) | unit testy + prohlížeč lokálně |
+| P2.1 | Cookie lišta se na mobilu (do 992 px) schová, dokud je fokus ve formuláři poptávky; na desktopu beze změny | prohlížeč (iPhone 13 i desktop), snímky |
+| P2.3 | Formulář ukazuje jen jméno, e-mail, datum a souhlas; místo, balíček, galerie pro hosty, zpráva a „Jak jste se o mně dozvěděli“ jsou pod „Chci napsat víc“ (otevřené, když je v nich něco předvyplněné). Výška formuláře na mobilu 458 px místo 1 013 px | unit testy + prohlížeč |
+| P2.4 | Volba balíčku ukazuje rozsah a cenu z `lib/priceList.ts` („Intimní Vzpomínky – obřad, 9 500 Kč“) | unit testy cs/en + prohlížeč |
+| P2.5 | Tlačítka u balíčků na ceníku otevřou formulář na ceníku s předvybraným balíčkem; už vyplněné jméno zůstane. `/kontakt` zůstává jen jako záloha | unit testy + prohlížeč (mobil i desktop) |
+| P3.1 | `/svatebni-fotograf`: úvodní text uvádí cenu obřadu a celého dne | unit test cs/en |
+| P3.2 | Ceník na mobilu: hned pod nadpisem přehled 4 balíčků (rozsah, hodiny, cena) s odkazy na jejich řádky – celý v prvním zobrazení iPhonu 13 | unit test cs/en + prohlížeč, snímek |
+
+Celá sada testů webu prošla (1 366 testů), TypeScript, lint, prettier a kontrola překladů
+bez chyb. V prohlížeči prošlo 26 nových kontrol a 11 kontrol z prvního kola (opakovaně).
+Lokálně nešly otevřít stránky z Contentfulu (`/`, `/fotograf-na-svatbu`,
+`/svatebni-fotograf`) – chybí přístupový klíč; ty ověří až náhled na Vercelu.
+
+**Pozor na vyhodnocení P2.3:** zkrácení formuláře jde ven zároveň s měřením `form-start`,
+takže pro nový formulář nebude srovnání „před“ z událostí. Srovnávat proto trychtýřem
+„Klik na formulář → poptávka“ (má historii: 7 %) – 4 týdny po nasazení.
+
+Záměrně **není** v MR:
+
+- P2.2 povinný souhlas – právní rozhodnutí; formulář ho dál vyžaduje.
+- P3.3 dostupnost termínů – jen se skutečnými daty, ta web nemá; odkaz na celé svatby
+  v portfoliu už je na děkovací obrazovce (odkaz přímo u formuláře by odváděl od odeslání).
+- P1.5, P2.6–P2.8, P3.4 – nastavení Google Ads a Mety, ne kód webu (nemám přístup).
+
 ---
 
 ## 7. Otevřené body k tvému rozhodnutí
 
-1. Přístup k repozitáři webu (název a GitHub App), pokud mám změny udělat sám.
+1. Schválit a sloučit merge request !127 na webu (po kontrole náhledu na Vercelu).
 2. Právní posouzení povinného souhlasu ve formuláři (P2.2).
 3. Data z Google Ads a Mety (náklady, umístění, poloha uživatele) – Umami je nevidí.
 4. Potvrdit nebo opravit poznámky na časové ose v Umami (data spuštění/vypnutí kampaní

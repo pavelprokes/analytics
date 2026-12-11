@@ -38,12 +38,26 @@ doplnit doménu preview, jinak Umami lokální/preview návštěvy neodešle.
 | `form-submit-error` | chyba API / reCAPTCHA / sítě | `placement`, `reason` (`recaptcha`, `network`, `http-500`…) | `trackFormSubmitError(form, 'recaptcha')` |
 | `contact-form-submit` | úspěšné odeslání (už existuje, posílá server) | navíc `landing`, `source` | `getAttribution()` přidat do těla požadavku na `/api/email/send` |
 
-`placement` = nejbližší atribut `data-placement` (např. `data-placement="lepici-lista"`,
-`"Ceník – balíček Celý den"`), jinak cesta stránky. Doporučené hodnoty:
-`lepici-lista`, `hlavicka`, `paticka`, `formular`, `cenik-<balicek>`.
+**Jak je to na webu skutečně (MR !127, `lib/umamiClient.ts`):** místo `target` nesou události
+`page` (cesta bez parametrů). `phone-click`/`email-click` = `{page, placement}`, `form-start` =
+`{page}`, `form-error` = `{page, fields}`, `form-submit-error` = `{page, reason}` s důvody
+`recaptcha-not-configured`, `recaptcha-not-loaded`, `recaptcha-loading`, `recaptcha-token`,
+`recaptcha-error`, `send-failed`. Hodnoty `placement` na webu: `sticky-bar`, `footer`,
+`contact-channels`, `form-error`, jinak `body`. `form-more` = `{page}` při otevření
+„Chci napsat víc“. `contact-form-submit` má nově `page`, `landing` a `source` (první stránka
+a zdroj relace z `lib/attribution.ts`, uložené v `sessionStorage` jen za bránou sledování;
+server přijme jen cestu a krátký kód, jinak `null`). `source` navíc umí `internal` (stránka
+webu otevřená v nové kartě). Lepicí lišta i tlačítka u balíčků na ceníku skáčou na
+`#poptavka` na stejné stránce.
 
-`source` (z prvního vstupu v rámci relace): `google-ads`, `meta`, `social`, `organic`,
-`email`, `firmy-cz`, `referral`, `direct`, `utm:<zdroj>`.
+`placement` = nejbližší atribut `data-placement` (např. `data-placement="sticky-bar"`),
+jinak `body`. Hodnoty na webu: `sticky-bar`, `footer`, `contact-channels`, `form-error`.
+(Formulář poptávky posílá ve `contact-form-submit` vlastní `placement`, např. „Ceník“.)
+
+`source` (z prvního vstupu v rámci relace): `google-ads`, `sklik`, `meta`, `social`,
+`organic`, `email`, `firmy-cz`, `referral`, `internal`, `direct`, `utm:<zdroj>`.
+`fbclid` bez UTM je `social` (Facebook a Instagram ho přidávají i k organickým odkazům);
+`meta` jen s placeným `utm_medium`.
 
 ### Proč vlastní validace potřebuje ruční volání
 
@@ -108,8 +122,8 @@ iPhone 12/13, a jednou skutečný telefon.
 **Měření** (kontrola v Umami testovacího webu → Realtime / Události):
 
 - [ ] Načtení stránky = 1 pageview; `#poptavka` po kliku na „Ověřit termín“ = další pageview.
-- [ ] Klik na telefon v lepicí liště → `phone-click`, `placement=lepici-lista`.
-- [ ] Klik na e-mail v patičce → `email-click`, `placement=paticka`.
+- [ ] Klik na telefon v lepicí liště → `phone-click`, `placement=sticky-bar`.
+- [ ] Klik na e-mail v patičce → `email-click`, `placement=footer`.
 - [ ] Klik do pole Jméno → `form-start` (jen jednou i po kliknutí do dalších polí).
 - [ ] Odeslání prázdného formuláře → `form-error` s `fields=…`, **bez** jména a e-mailu.
 - [ ] Odeslání s testovacím e-mailem a textem „TEST – neodpovídat“ → `contact-form-submit`

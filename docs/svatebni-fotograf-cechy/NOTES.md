@@ -72,8 +72,78 @@ aby šel snadno zkontrolovat a případně vrátit.
 - Web teď na opakované stahování z cloudu odpovídá 403 (ochrana proti botům na Vercelu);
   běžné návštěvníky to neovlivňuje, ale další kontrola HTML z této session nemusí projít.
 
+## Čtvrtý krok (11. 12.) – změny na webu
+
+- Repozitář webu na GitLabu, větev `preprod/konverze-formulare`, MR !127 do `master` (nemerguji).
+- **Oprava auditu:** lepicí lišta „Ověřit termín“ už skáče na formulář na stejné stránce
+  (`/kontakt` je jen záloha pro stránky bez formuláře). Tvrzení „lepicí lišta vede na `/kontakt`“
+  bylo chybné – opraveno v 3.1, 4.2 a P2.5. Na `/kontakt` vedou jen tlačítka u balíčků na ceníku.
+- Předpoklady: cookie lištu schovávám jen na mobilu a jen během fokusu ve formuláři (souhlas se
+  nevynucuje ani neobchází, lišta se po opuštění formuláře vrátí). Události nesou `page` místo
+  `target` (cíl je jasný z názvu události). Názvy polí ve `form-error` jsou technické názvy z
+  Formiku, žádné hodnoty.
+- Ověření 2×: celá sada testů (1 311) a cílené testy; v prohlížeči lokálně 11 kontrol na iPhonu
+  13 i desktopu (Umami nahrazené zachytávačem, žádné ostré odeslání). Kontrolní mutace (vypnutí
+  `trackFormError`, přejmenování atributu) testy zachytily.
+- Po nasazení: cíle a trychtýře pro `phone-click`, `email-click` a `form-start` už v Umami jsou
+  (UMAMI-KONFIGURACE, kap. 5) – stačí poznámka s datem nasazení. `form-error` a
+  `form-submit-error` číst přes Události → vlastnosti `fields` / `reason`; P2.3 vyhodnotit po 4 týdnech.
+
+## Pátý krok (11. 12.) – zbytek plánu do MR
+
+Na pokyn „udělej vše do PR“ jsem do MR !127 přidal i body, které jsem původně odložil:
+P1.3 (`landing`, `source`), P2.3 (krátký formulář), P2.5 (CTA u balíčků na stejné stránce),
+P3.2 (přehled cen na mobilu).
+
+- **Předpoklady:**
+  - Podrobnosti formuláře se otevřou samy, když je v nich něco předvyplněné (balíček z
+    ceníku nebo detailu, galerie pro hosty), aby se nic neodesílalo „naslepo“. Skryté a
+    vyplněné údaje se odešlou.
+  - „Odkud jste“ na anglickém webu zůstává viditelné (u párů ze zahraničí je to klíčové).
+  - Přehled cen na ceníku jen pod 992 px; na desktopu jsou řádky balíčků vidět dost brzy.
+  - Atribuce je první dotek v rámci karty prohlížeče (`sessionStorage`), ne cookie.
+    Odhlášený návštěvník (cookie `disableVercelAnalytics`) ji neukládá ani při prvním
+    vykreslení.
+  - `enableReinitialize` ve formuláři jsem nahradil nastavením balíčku z `?balicek=`. Dřív
+    by druhé kliknutí na balíček smazalo už vyplněné jméno.
+- **Ověření:**
+  - Celá sada testů 2× (1 366). Nové testy: atribuce, brána v `_app`, krátký formulář,
+    CTA na ceníku, přehled cen, serverová událost.
+  - Kontrolní mutace (vypnutí kontroly odhlášení, synchronizace balíčku a `preventDefault`
+    u CTA) testy zachytily.
+  - Prohlížeč: 26 kontrol, 6 běhů. Jeden běh měl 25/26 a dalších pět prošlo celých; selhání
+    se nezopakovalo.
+  - Kontroly z prvního kola (11) dál procházejí.
+- Pre-commit hook odmítl jeden řádek testu (neexistující pravidlo ESLint) – opraveno.
+
+## Šestý krok (11. 12.) – opravy z code review (MR !127, PR #6)
+
+- **Atribuce:**
+  - `fbclid` bez UTM je `social`. Facebook a Instagram ho přidávají ke každému odkazu,
+    i k organickému; placená Meta jen s placeným `utm_medium`.
+  - Nový zdroj `sklik`: identifikátor kliku `sznaiid` (nápověda Sklik) nebo
+    `utm_source=seznam|sklik` s placeným médiem. Dřív by klik ze Skliku vypadal jako
+    organické hledání na Seznamu.
+- **Tlačítka u balíčků:**
+  - Ctrl/Cmd/Shift/Alt+klik nechávají prohlížeči (nová karta s `/kontakt`).
+  - Zrušená změna trasy při rychlém dvojkliku se tiše zahodí.
+  - Opakovaný klik na stejný balíček ho znovu vybere i po ruční změně výběru (událost
+    `inquiry-package`).
+- **Dokumentace:** checklist v TRACKING-SPEC už používá skutečné hodnoty `placement`
+  (`sticky-bar`, `footer`); opraven počet běhů v pátém kroku.
+- **Ověření:**
+  - Celá sada testů (1 379), TypeScript, lint, prettier, překlady.
+  - Po vrácení oprav spadlo 10 nových testů, takže každá oprava má test.
+  - Prohlížeč, 29 kontrol: 6 běhů, z toho 5 celých. Jeden běh měl 28/29 na kontrole
+    „druhé tlačítko přepne balíček a zachová jméno“. Přesně ten postup prošel samostatně
+    18× (10× včetně kliku v přehledu cen) a v logu serveru není žádný reload ani chyba.
+    Příčinu jsem nenašel; při kontrole náhledu stojí za to tohle zkusit ručně.
+  - Ctrl+klik jsem ověřil na desktopu (nová karta s `/kontakt?balicek=…`). V emulaci
+    iPhonu prohlížeč novou kartu neotevírá, což je u dotykového zařízení čekané.
+
 ## Co jsem nemohl ověřit
 
 - Náklady a nastavení kampaní (Google Ads, Meta) – nemám přístup.
 - GTM/konverze Google Ads a Microsoft Clarity – hosty jsou v této session blokované.
-- Lokální běh webu a preview – bez repozitáře webu. Postup a checklist jsou v TRACKING-SPEC.
+- Náhled (preview) na Vercelu – web je ve Vercel účtu, ke kterému tahle session nemá přístup.
+  Stránky z Contentfulu (`/`, `/fotograf-na-svatbu`, `/svatebni-fotograf`) lokálně nejdou bez klíče.
