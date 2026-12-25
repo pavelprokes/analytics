@@ -206,7 +206,7 @@ describe('website delete dependencies', () => {
     expect(tx.heatmapEvent.deleteMany).toHaveBeenCalledWith({
       where: { websiteId: 'website-1' },
     });
-    expect(tx.$executeRawUnsafe).toHaveBeenNthCalledWith(1, 'SET search_path TO "public";');
+    expect(tx.$executeRawUnsafe).toHaveBeenNthCalledWith(1, 'SET LOCAL search_path TO "public";');
     expect(tx.$executeRawUnsafe).toHaveBeenNthCalledWith(
       2,
       expect.stringContaining('delete from event_data'),
@@ -254,7 +254,7 @@ describe('website delete dependencies', () => {
     expect(tx.heatmapEvent.deleteMany).toHaveBeenCalledWith({
       where: { websiteId: 'website-1' },
     });
-    expect(tx.$executeRawUnsafe).toHaveBeenNthCalledWith(1, 'SET search_path TO "public";');
+    expect(tx.$executeRawUnsafe).toHaveBeenNthCalledWith(1, 'SET LOCAL search_path TO "public";');
     expect(tx.$executeRawUnsafe).toHaveBeenNthCalledWith(
       2,
       expect.stringContaining('website_event.website_id = $1'),

@@ -15,7 +15,7 @@ vi.mock('@/generated/prisma/client', () => ({
   PrismaClient: class PrismaClient {
     $executeRawUnsafe = vi.fn();
     $queryRawUnsafe = vi.fn();
-    $transaction = vi.fn();
+    $transaction = vi.fn((queries: unknown[]) => Promise.all(queries));
     $on = vi.fn();
     $extends() {
       return this;
@@ -145,6 +145,24 @@ describe('getDateWeeklySQL timezone formatting', () => {
     expect(prisma.getDateWeeklySQL('website_event.created_at', 'Asia/Tehran')).toBe(
       `concat(extract(dow from (website_event.created_at at time zone 'Asia/Tehran')), ':', to_char((website_event.created_at at time zone 'Asia/Tehran'), 'HH24'))`,
     );
+  });
+});
+
+describe('rawQuery schema isolation', () => {
+  test('sets the search_path only inside the transaction that runs the query', async () => {
+    const client = prisma.client as any;
+    client.$executeRawUnsafe.mockClear();
+    client.$transaction.mockClear();
+    client.$queryRawUnsafe.mockResolvedValueOnce([{ id: 1 }]);
+
+    await expect(prisma.rawQuery('select * from thing', {})).resolves.toEqual([{ id: 1 }]);
+
+    // A plain SET would leak to other apps that share the database through a pooler.
+    expect(client.$executeRawUnsafe.mock.calls).toEqual([['SET LOCAL search_path TO "public";']]);
+    expect(client.$transaction).toHaveBeenCalledTimes(1);
+    expect(client.$transaction.mock.calls[0][0]).toHaveLength(2);
+    // Prisma's default of 5 s would fail slow reports.
+    expect(client.$transaction.mock.calls[0][1].timeout).toBeGreaterThan(60_000);
   });
 });
 

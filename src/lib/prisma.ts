@@ -29,9 +29,14 @@ const PRISMA_LOG_OPTIONS = {
   ],
 };
 
+// Prisma gives a transaction 2 s to get a connection and 5 s to finish, which slow reports and
+// busy dashboards exceed. This is the longest a timer allows (Infinity would fire at once).
+const RAW_QUERY_TRANSACTION_OPTIONS = { maxWait: 2 ** 31 - 1, timeout: 2 ** 31 - 1 };
+
 export interface RawQueryExecutor {
   $executeRawUnsafe: (query: string, ...params: any[]) => unknown;
   $queryRawUnsafe: (query: string, ...params: any[]) => unknown;
+  $transaction?: (queries: any[], options?: object) => Promise<any[]>;
 }
 
 export interface RawQueryClient extends RawQueryExecutor {
@@ -755,7 +760,18 @@ async function executeRawQuery(
   });
 
   if (schema) {
-    await queryClient.$executeRawUnsafe(`SET search_path TO "${schema}";`);
+    // The pool may run separate statements on different connections, and a plain SET outlives
+    // the query on whichever one it reached: behind a transaction pooler, that hands our
+    // search_path to other apps sharing the database. A transaction keeps both together.
+    const [, rows] = await queryClient.$transaction(
+      [
+        queryClient.$executeRawUnsafe(`SET LOCAL search_path TO "${schema}";`),
+        queryClient.$queryRawUnsafe(query, ...params),
+      ],
+      RAW_QUERY_TRANSACTION_OPTIONS,
+    );
+
+    return rows;
   }
 
   return queryClient.$queryRawUnsafe(query, ...params);

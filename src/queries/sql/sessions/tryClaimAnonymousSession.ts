@@ -31,7 +31,7 @@ async function relationalQuery({
     // FIX: Set search_path inside the interactive transaction if a custom schema is configured.
     const schema = getSchema();
     if (schema) {
-      await tx.$executeRawUnsafe(`SET search_path TO "${schema}";`);
+      await tx.$executeRawUnsafe(`SET LOCAL search_path TO "${schema}";`);
     }
 
     // 1. Acquire a transaction-level advisory lock based on the session ID.

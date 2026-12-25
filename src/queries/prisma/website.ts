@@ -55,7 +55,7 @@ async function deleteWebsiteDependentData(tx: any, websiteId: string) {
   const schema = getSchema();
 
   if (schema) {
-    await tx.$executeRawUnsafe(`SET search_path TO "${schema}";`);
+    await tx.$executeRawUnsafe(`SET LOCAL search_path TO "${schema}";`);
   }
 
   await tx.$executeRawUnsafe(
