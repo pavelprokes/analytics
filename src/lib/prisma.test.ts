@@ -15,7 +15,7 @@ vi.mock('@/generated/prisma/client', () => ({
   PrismaClient: class PrismaClient {
     $executeRawUnsafe = vi.fn();
     $queryRawUnsafe = vi.fn();
-    $transaction = vi.fn();
+    $transaction = vi.fn((queries: unknown[]) => Promise.all(queries));
     $on = vi.fn();
     $extends() {
       return this;
@@ -115,6 +115,24 @@ describe('getDateStringSQL timezone formatting', () => {
   });
 });
 
+describe('getFilterQuery null handling', () => {
+  // ClickHouse stores a missing value as '', so negative filters must keep those rows on
+  // PostgreSQL too, e.g. "does not match .+" finds sessions without a distinct ID (#4596).
+  test.each([
+    ['not equals', 'neq.user-1', "coalesce(session.distinct_id, '') != ALL({{distinctId}})"],
+    ['does not contain', 'dnc.user', "coalesce(session.distinct_id, '') not ilike {{distinctId}}"],
+    ['does not match regex', 'nre..+', "coalesce(session.distinct_id, '') !~* {{distinctId}}"],
+  ])('treats a missing value as an empty string for %s', (_label, value, clause) => {
+    expect(prisma.getFilterQuery({ distinctId: value })).toContain(`and ${clause}`);
+  });
+
+  test('keeps positive filters on the bare column so they can use indexes', () => {
+    expect(prisma.getFilterQuery({ country: 'US' })).toContain(
+      'and session.country = ANY({{country}})',
+    );
+  });
+});
+
 describe('getDateWeeklySQL timezone formatting', () => {
   test('falls back to UTC instead of producing invalid SQL when no timezone is given', () => {
     // Regression test: this used to interpolate `undefined` straight into `at time zone`.
@@ -127,6 +145,24 @@ describe('getDateWeeklySQL timezone formatting', () => {
     expect(prisma.getDateWeeklySQL('website_event.created_at', 'Asia/Tehran')).toBe(
       `concat(extract(dow from (website_event.created_at at time zone 'Asia/Tehran')), ':', to_char((website_event.created_at at time zone 'Asia/Tehran'), 'HH24'))`,
     );
+  });
+});
+
+describe('rawQuery schema isolation', () => {
+  test('sets the search_path only inside the transaction that runs the query', async () => {
+    const client = prisma.client as any;
+    client.$executeRawUnsafe.mockClear();
+    client.$transaction.mockClear();
+    client.$queryRawUnsafe.mockResolvedValueOnce([{ id: 1 }]);
+
+    await expect(prisma.rawQuery('select * from thing', {})).resolves.toEqual([{ id: 1 }]);
+
+    // A plain SET would leak to other apps that share the database through a pooler.
+    expect(client.$executeRawUnsafe.mock.calls).toEqual([['SET LOCAL search_path TO "public";']]);
+    expect(client.$transaction).toHaveBeenCalledTimes(1);
+    expect(client.$transaction.mock.calls[0][0]).toHaveLength(2);
+    // Prisma's default of 5 s would fail slow reports.
+    expect(client.$transaction.mock.calls[0][1].timeout).toBeGreaterThan(60_000);
   });
 });
 
@@ -182,5 +218,62 @@ describe('pagedRawQuery default ordering', () => {
     queryRaw.mockClear();
     await prisma.pagedRawQuery('select * from thing', {}, { page: 1, pageSize: 2 });
     expect(queryRaw.mock.calls[1][0]).not.toMatch(/order by/);
+  });
+});
+
+describe('paged query concurrency', () => {
+  test('pagedRawQuery issues the page query while the count query is still pending', async () => {
+    const queryRaw = vi.mocked((prisma.client as any).$queryRawUnsafe);
+    queryRaw.mockClear();
+
+    let releaseCount!: (rows: unknown) => void;
+    const countGate = new Promise(resolve => {
+      releaseCount = resolve;
+    });
+
+    queryRaw.mockImplementation((sql: string) =>
+      sql.includes('count(*) as num') ? countGate : Promise.resolve([{ id: 1 }]),
+    );
+
+    const pending = prisma.pagedRawQuery('select * from thing', {}, { page: 1, pageSize: 2 });
+
+    // With sequential awaits the page query cannot be issued until the count
+    // resolves, so this times out; with concurrent execution both queries are
+    // in flight immediately.
+    await vi.waitFor(() => expect(queryRaw).toHaveBeenCalledTimes(2));
+
+    releaseCount([{ num: '3' }]);
+
+    const result = await pending;
+
+    expect(result.count).toBe(3);
+    expect(result.data).toEqual([{ id: 1 }]);
+  });
+
+  test('pagedQuery issues the count while findMany is still pending', async () => {
+    let releaseData!: (rows: unknown[]) => void;
+    const dataGate = new Promise<unknown[]>(resolve => {
+      releaseData = resolve;
+    });
+
+    const findMany = vi.fn(() => dataGate);
+    const count = vi.fn(async () => 7);
+
+    (prisma.client as any).thing = { findMany, count };
+
+    try {
+      const pending = prisma.pagedQuery('thing', { where: {} }, { page: 1, pageSize: 2 });
+
+      await vi.waitFor(() => expect(count).toHaveBeenCalledTimes(1));
+
+      releaseData([{ id: 1 }]);
+
+      const result = await pending;
+
+      expect(result.data).toEqual([{ id: 1 }]);
+      expect(result.count).toBe(7);
+    } finally {
+      delete (prisma.client as any).thing;
+    }
   });
 });
