@@ -11,6 +11,7 @@ import { Panel } from '@/components/common/Panel';
 import {
   type GoogleAdsQueryError,
   type GoogleAdsRow,
+  useAdsConnectionsQuery,
   useDateRange,
   useGoogleAdsQuery,
   useLocale,
@@ -68,7 +69,7 @@ export function GoogleAdsPage({ websiteId }: { websiteId: string }) {
   }
 
   // Campaign filters, tabs and table state belong to one ad account; switching starts afresh.
-  return <GoogleAdsReport key={connection ?? ''} websiteId={websiteId} />;
+  return <GoogleAdsReport key={connection ?? ''} websiteId={websiteId} cloudMode={cloudMode} />;
 }
 
 function UpgradePlaceholder() {
@@ -93,7 +94,7 @@ function UpgradePlaceholder() {
   );
 }
 
-function GoogleAdsReport({ websiteId }: { websiteId: string }) {
+function GoogleAdsReport({ websiteId, cloudMode }: { websiteId: string; cloudMode: boolean }) {
   const t = useTranslations('ads');
   const queryClient = useQueryClient();
   const {
@@ -101,6 +102,10 @@ function GoogleAdsReport({ websiteId }: { websiteId: string }) {
     query: { connection },
     updateParams,
   } = useNavigation();
+  const { data: connections } = useAdsConnectionsQuery(websiteId);
+  const { provider } = connections?.find(({ id }) => id === connection) ?? connections?.[0] ?? {};
+  // Meta has no keywords, search terms or landing page report.
+  const isMeta = provider === 'meta_ads';
   const { timezone } = useTimezone();
   const {
     dateRange: { startDate: rangeStart, endDate: rangeEnd, unit },
@@ -162,7 +167,7 @@ function GoogleAdsReport({ websiteId }: { websiteId: string }) {
     }
   }, [isChosenGone]);
 
-  const setupProblem = getSetupProblem(daily.error);
+  const setupProblem = getSetupProblem(daily.error, cloudMode);
   let placeholder = null;
 
   if (isChosenGone) {
@@ -181,7 +186,9 @@ function GoogleAdsReport({ websiteId }: { websiteId: string }) {
     // Cloud enforces the plan too; it wins if the dashboard's view of the plan is stale.
     placeholder = <UpgradePlaceholder />;
   } else if (setupProblem) {
-    placeholder = <GoogleAdsPlaceholder problem={setupProblem} />;
+    placeholder = <GoogleAdsPlaceholder problem={setupProblem} cloudMode={cloudMode} />;
+  } else if (daily.error && !cloudMode) {
+    placeholder = <SelfHostedError message={daily.error.message} />;
   }
 
   return (
@@ -276,9 +283,9 @@ function GoogleAdsReport({ websiteId }: { websiteId: string }) {
               <TabList>
                 <Tab id="campaign">{t('campaigns')}</Tab>
                 <Tab id="ad_group">{t('adGroups')}</Tab>
-                <Tab id="keyword">{t('keywords')}</Tab>
-                <Tab id="search_term">{t('searchTerms')}</Tab>
-                <Tab id="landing_page">{t('landingPages')}</Tab>
+                {!isMeta && <Tab id="keyword">{t('keywords')}</Tab>}
+                {!isMeta && <Tab id="search_term">{t('searchTerms')}</Tab>}
+                {!isMeta && <Tab id="landing_page">{t('landingPages')}</Tab>}
                 <Tab id="device">{t('devices')}</Tab>
                 <Tab id="network">{t('networks')}</Tab>
               </TabList>
@@ -302,10 +309,14 @@ function GoogleAdsReport({ websiteId }: { websiteId: string }) {
                   dimension="ad_group"
                   filter={filter}
                   onClearFilter={() => setFilter(null)}
-                  onDrill={row => {
-                    setFilter({ type: 'adGroup', id: row.key, name: row.name });
-                    setTab('keyword');
-                  }}
+                  onDrill={
+                    isMeta
+                      ? undefined
+                      : row => {
+                          setFilter({ type: 'adGroup', id: row.key, name: row.name });
+                          setTab('keyword');
+                        }
+                  }
                 />
               </TabPanel>
               <TabPanel id="keyword">
@@ -412,10 +423,20 @@ type SetupProblem = 'notConnected' | 'accountNotSet' | 'reconnect' | 'accountAcc
  * Setup problems the customer fixes in Cloud settings, not by retrying. Anything else falls
  * through to the regular error display.
  */
-function getSetupProblem(error?: GoogleAdsQueryError | null): SetupProblem | null {
+function getSetupProblem(
+  error: GoogleAdsQueryError | null,
+  cloudMode: boolean,
+): SetupProblem | null {
+  if (error?.code === 'not_connected') {
+    return 'notConnected';
+  }
+
+  // These point to Cloud settings; a self-hosted instance shows the provider's own message.
+  if (!cloudMode) {
+    return null;
+  }
+
   switch (error?.code) {
-    case 'not_connected':
-      return 'notConnected';
     case 'account_not_set':
     case 'manager_account':
       return 'accountNotSet';
@@ -428,7 +449,24 @@ function getSetupProblem(error?: GoogleAdsQueryError | null): SetupProblem | nul
   }
 }
 
-function GoogleAdsPlaceholder({ problem }: { problem: SetupProblem }) {
+/** The provider's own words: whoever runs the instance is the one who has to fix the setup. */
+function SelfHostedError({ message }: { message: string }) {
+  const { t, messages } = useMessages();
+
+  return (
+    <Panel>
+      <EmptyPlaceholder icon={<Megaphone />} title={t(messages.error)} description={message} />
+    </Panel>
+  );
+}
+
+function GoogleAdsPlaceholder({
+  problem,
+  cloudMode,
+}: {
+  problem: SetupProblem;
+  cloudMode: boolean;
+}) {
   const t = useTranslations('ads');
 
   return (
@@ -438,9 +476,11 @@ function GoogleAdsPlaceholder({ problem }: { problem: SetupProblem }) {
         title={t(problem)}
         description={t(`${problem}Description`)}
       >
-        <Button variant="primary" onPress={() => window.open(INTEGRATIONS_URL, '_blank')}>
-          {t('manageIntegrations')}
-        </Button>
+        {cloudMode && (
+          <Button variant="primary" onPress={() => window.open(INTEGRATIONS_URL, '_blank')}>
+            {t('manageIntegrations')}
+          </Button>
+        )}
       </EmptyPlaceholder>
     </Panel>
   );

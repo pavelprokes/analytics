@@ -37,6 +37,13 @@ Do každého webu vlož:
 Preview větve mají vlastní URL; nastav jim samostatnou DB
 (Environment Variables → scope Preview), ať nezapisují do produkce.
 
+### Databáze sdílená s jinými aplikacemi
+Umami může žít ve vlastním schématu: `DATABASE_URL=…?schema=umami` (stejně
+i `DIRECT_DATABASE_URL`, jinak migrace skončí v `public`). Fork nastavuje
+`search_path` přes `SET LOCAL` v transakci s dotazem. Upstream používá obyčejný
+`SET`, který přes pooler prosákne do ostatních aplikací – při merge z upstreamu
+tuto změnu v `src/lib/prisma.ts` zachovej.
+
 ## 5. MCP server (Claude, ChatGPT, Cursor…)
 Od verze 3.5 má Umami vestavěný MCP endpoint (Streamable HTTP) na
 `https://stats.tvadomena.cz/mcp`. Nástroje jsou jen pro čtení a respektují

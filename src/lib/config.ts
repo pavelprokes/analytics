@@ -1,6 +1,7 @@
 import { isRelationalOnly } from '@/lib/db';
 
 export type Config = {
+  adsEnabled?: boolean;
   cloudMode: boolean;
   faviconUrl?: string;
   linksUrl?: string;
@@ -18,6 +19,7 @@ export type Config = {
  */
 export function getConfig(): Config {
   return {
+    adsEnabled: !!process.env.ADS_CONNECTIONS,
     cloudMode: !!process.env.CLOUD_MODE,
     faviconUrl: process.env.FAVICON_URL,
     linksUrl: process.env.LINKS_URL,

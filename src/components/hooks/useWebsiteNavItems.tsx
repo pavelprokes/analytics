@@ -145,8 +145,8 @@ export function useWebsiteNavItems(websiteId: string) {
     {
       label: t(labels.growth),
       items: [
-        // Google Ads is a Cloud integration.
-        ...(config?.cloudMode
+        // Served by Umami Cloud, or by this instance once ADS_CONNECTIONS is set.
+        ...(config?.cloudMode || config?.adsEnabled
           ? [
               {
                 id: 'google-ads',

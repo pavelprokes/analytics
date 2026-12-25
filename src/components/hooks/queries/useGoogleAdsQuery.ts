@@ -1,5 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
+import { getApiUrl } from '@/lib/api-url';
+import { getClientAuthToken } from '@/lib/client';
 import { httpGet } from '@/lib/fetch';
 import { useNavigation } from '../useNavigation';
 
@@ -55,6 +57,11 @@ export interface GoogleAdsQueryError extends Error {
 // Google Ads is a Cloud integration: the data is read from Google by the Cloud app, which
 // serves the dashboard on the same origin and authenticates the request with its session.
 function getQueryUrl() {
+  // A self-hosted instance answers itself, under its own base path.
+  if (!process.env.cloudMode) {
+    return getApiUrl('/integrations/google-ads/query');
+  }
+
   const base =
     process.env.cloudUrl || (typeof window !== 'undefined' ? window.location.origin : '');
 
@@ -97,16 +104,20 @@ export function useGoogleAdsQuery(
       { websiteId, connectionId, start, end, dimension, limit, campaignId, adGroupId },
     ],
     queryFn: async () => {
-      const res = await httpGet(getQueryUrl(), {
-        websiteId,
-        startDate: start,
-        endDate: end,
-        dimension,
-        limit,
-        ...(connectionId && { connectionId }),
-        ...(campaignId && { campaignId }),
-        ...(adGroupId && { adGroupId }),
-      });
+      const res = await httpGet(
+        getQueryUrl(),
+        {
+          websiteId,
+          startDate: start,
+          endDate: end,
+          dimension,
+          limit,
+          ...(connectionId && { connectionId }),
+          ...(campaignId && { campaignId }),
+          ...(adGroupId && { adGroupId }),
+        },
+        { authorization: `Bearer ${getClientAuthToken()}` },
+      );
 
       if (!res.ok) {
         const { message, code, status } = res.data?.error || {};

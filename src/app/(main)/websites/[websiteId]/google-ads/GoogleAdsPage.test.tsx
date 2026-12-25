@@ -169,6 +169,7 @@ test('sends calendar dates to the Cloud endpoint', async () => {
         dimension: 'date',
         limit: 1000,
       },
+      { authorization: expect.stringMatching(/^Bearer /) },
     ),
   );
 });
@@ -289,6 +290,7 @@ test('shows the change from the comparison period', async () => {
   expect(httpGet).toHaveBeenCalledWith(
     expect.any(String),
     expect.objectContaining({ startDate: '2025-12-25', endDate: '2025-12-31', dimension: 'date' }),
+    expect.anything(),
   );
 });
 
@@ -302,6 +304,7 @@ test('does not compare when the range is all time', async () => {
   expect(httpGet).not.toHaveBeenCalledWith(
     expect.any(String),
     expect.objectContaining({ startDate: '2025-12-25' }),
+    expect.anything(),
   );
 });
 
@@ -486,6 +489,7 @@ test('narrows search terms to the campaign that was opened', async () => {
   expect(httpGet).toHaveBeenCalledWith(
     expect.any(String),
     expect.objectContaining({ dimension: 'search_term', campaignId: '11' }),
+    expect.anything(),
   );
 });
 
@@ -539,6 +543,7 @@ test('asks for a shorter range instead of sending one Cloud would reject', () =>
   expect(httpGet).not.toHaveBeenCalledWith(
     expect.stringMatching(/\/api\/integrations\/google-ads\/query$/),
     expect.anything(),
+    expect.anything(),
   );
 });
 
@@ -587,6 +592,7 @@ test('reports on the ad account named in the URL', async () => {
     expect(httpGet).toHaveBeenCalledWith(
       expect.stringMatching(/\/api\/integrations\/google-ads\/query$/),
       expect.objectContaining({ connectionId: 'conn-1', dimension: 'date' }),
+      expect.anything(),
     ),
   );
 });
@@ -628,4 +634,28 @@ test('falls back from a chosen ad account that was disconnected after the list w
   // The list is read again so the dropdown stops offering the disconnected account.
   await waitFor(() => expect(vi.mocked(httpGet).mock.calls.filter(isListRequest)).toHaveLength(2));
   expect(screen.queryByText('Connect an ad account')).not.toBeInTheDocument();
+});
+
+test('offers a Meta account only the breakdowns Meta has', async () => {
+  ads.connections = [
+    { ...ACCOUNT, provider: 'meta_ads', id: 'meta', name: 'Meta', accountId: '1' },
+  ];
+  respondWith({ date: [] });
+
+  render(<GoogleAdsPage websiteId="site-1" />);
+
+  expect(await screen.findByRole('tab', { name: 'Networks' })).toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole('tab', { name: 'Keywords' })).toBeNull());
+  expect(screen.queryByRole('tab', { name: 'Search terms' })).toBeNull();
+  expect(screen.queryByRole('tab', { name: 'Landing pages' })).toBeNull();
+});
+
+test('shows the provider message on a self-hosted instance, without a link to Cloud', async () => {
+  subscription.current = { ...subscription.current, cloudMode: false };
+  failWith('authentication', 502);
+
+  render(<GoogleAdsPage websiteId="site-1" />);
+
+  expect(await screen.findByText('Upstream message')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Manage integrations' })).toBeNull();
 });

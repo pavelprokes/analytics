@@ -1,4 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
+import { getApiUrl } from '@/lib/api-url';
+import { getClientAuthToken } from '@/lib/client';
 import { httpGet } from '@/lib/fetch';
 
 export interface AdsConnection {
@@ -15,6 +17,11 @@ export interface AdsConnection {
 
 // Like the reports, the connections are read from the Cloud app on the dashboard's origin.
 function getQueryUrl() {
+  // A self-hosted instance answers itself, under its own base path.
+  if (!process.env.cloudMode) {
+    return getApiUrl('/integrations/ads/connections');
+  }
+
   const base =
     process.env.cloudUrl || (typeof window !== 'undefined' ? window.location.origin : '');
 
@@ -26,7 +33,11 @@ export function useAdsConnectionsQuery(websiteId: string, options?: { enabled?: 
   return useQuery<AdsConnection[]>({
     queryKey: ['ads-connections', { websiteId }],
     queryFn: async () => {
-      const res = await httpGet(getQueryUrl(), { websiteId });
+      const res = await httpGet(
+        getQueryUrl(),
+        { websiteId },
+        { authorization: `Bearer ${getClientAuthToken()}` },
+      );
 
       if (!res.ok) {
         const { message, code, status } = res.data?.error || {};
